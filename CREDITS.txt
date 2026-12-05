@@ -1,0 +1,20 @@
+Home Gym Master Studio v1.0
+
+Original HTML, CSS and JavaScript authored for this project.
+
+Bundled exercise reference data:
+Free Exercise DB — https://github.com/yuhonas/free-exercise-db
+Source snapshot: f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5
+Source archive supplied by the user: HomeGym_Reference_Apps.zip.
+The upstream README describes the dataset as public domain and licenses the
+project under the Unlicense. See LICENSE-FreeExerciseDB.txt.
+This package includes a selected subset of the exercise records and their
+associated local demonstration images. The upstream image rights have not been
+independently audited; verify individual image rights before public redistribution.
+Some source instruction lines were omitted; five general movement entries are
+original additions. Other reference applications were not copied or combined.
+
+Bundled records: 95 (including five original entries).
+Bundled demonstration images: 180.
+
+Version 2.0 adds seven original movement guides and an original application icon. Existing image rights have not been independently audited for redistribution.
