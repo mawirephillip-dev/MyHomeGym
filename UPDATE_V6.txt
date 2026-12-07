@@ -1,0 +1,10 @@
+MyHomeGym V6 - Equipment-focused Family Edition
+Apply after V5 (and its earlier exercise assets). Replace the files in the existing repository root, preserving assets and .git.
+Export separate personal backups before updating. Do not upload personal backups.
+- Ten home equipment categories enabled for new profiles. Existing V5 profiles gain the adjustable barbell category once.
+- No-equipment entries hidden from new choices; old metadata retained to identify historical records.
+- Six focus-specific choice menus. With all listed home equipment enabled, counts are 8/8/6/8/8/7.
+- Suggested choices are not compulsory sessions. Choose appropriate activities; saved personal routines can still run directly. Recovery is available, Sunday is reserved.
+- Barbell curl, row, hip hinge and shrug are manual reference entries; no rack or spotter assumed. New entries have no photographs or prescribed weights, sets, repetitions or progression.
+- Existing family storage key and backup structure retained. New cache version.
+Tested: JS syntax; isolated catalogue, eligibility, migration, choice count and recovery logic; cache path availability in V2 base plus patch. Not tested: full mobile interaction, live GitHub deployment, iPhone caching.
