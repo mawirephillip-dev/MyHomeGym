@@ -13,3 +13,6 @@ main{padding:35px clamp(16px,4vw,54px);max-width:1600px;width:100%;margin:auto;m
  dialog{max-height:85dvh;overflow-y:auto}.header-actions{flex-wrap:wrap}
  .day .actions{flex-wrap:wrap}.row{flex-wrap:wrap}
 }
+
+/* v3 equipment and personal logging */
+.v3log{display:flex;flex-wrap:wrap;gap:9px;align-items:end}.v3log .field{flex:1 1 125px;min-width:0}.v3log input,.v3log select{width:100%;min-width:0}.reference-note{flex:1 1 100%;padding:8px;border-radius:8px;background:var(--surface,rgba(128,128,128,.1));line-height:1.5}.v3log button{flex:0 0 auto}.setup-equipment{margin-right:7px}

@@ -1,0 +1,13 @@
+MYHOMEGYM V3 — EQUIPMENT & PERSONAL REFERENCES
+
+Update for the existing full iPhone v2 repository.
+1. On iPhone export a JSON backup from Settings before updating. Keep it private.
+2. Extract this patch ZIP into the EXISTING local HomeGym_Master_iPhone_v2 Git working folder (not into a subfolder). Overwrite the six matching application files. Keep the existing assets/exercises photos and icons, and .git directory.
+3. In Git Bash in that working folder, use git status, git add app.js assets/exercises.js style.css index.html sw.js UPDATE_V3.txt, git commit -m "Upgrade MyHomeGym to v3 equipment and logging", git push origin main.
+4. Check GitHub Actions, then reopen the existing Home Screen app while online. The header should show V3. If the older version persists, close and reopen the app again while online. Avoid clearing site data, which can erase workout history.
+
+New: 9 requested equipment/accessory categories plus bodyweight, optional additional equipment; multi-equipment filters; 14 additional text-only entries (116 total); first-run profile and per-exercise reference values; kg, reps, load basis and cardio duration logs; prior history display and recovery-aware feedback. Sunday remains a scheduled rest day; all other focus themes are optional with additional recovery available. No automatic weight or rep prescriptions, maximum-lift testing, or compulsory progression. Record comfortable values already known or agreed with a qualified coach.
+
+The app retains the v2 storage key and backup format version, with additive fields and migration. Photos and icons are not included in the patch; it expects the existing full v2 repository. Do not publish photos unless you have verified redistribution rights, and never upload private backups.
+
+Tested in Chromium using an inline copy of the mobile UI with mock local storage; actual iPhone and service-worker deployment not tested.
