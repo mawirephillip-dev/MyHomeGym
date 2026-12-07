@@ -1,0 +1,37 @@
+MYHOMEGYM V5 FAMILY UPDATE
+Apply to the existing V4 GitHub repository; keep all existing assets and icons.
+Before updating: export the V4 single-user JSON backup from Settings.
+
+First launch:
+1. Open the HTTPS site and create a family profile with a nickname and 6-digit PIN.
+2. If offered, import the old single-user data ONLY into the intended member.
+3. Save the one-time recovery code privately. It can reset the PIN without deleting data.
+4. Fill in optional age, goal, experience, equipment and preferred activity days.
+5. The optional plan generator suggests up to three separated movement days with recovery days.
+   Exercise choices vary by age, activity preferences, experience and available equipment.
+   No automatically prescribed weights, repetitions, duration or progressive increases.
+   For children or teens, seek appropriate adult guidance.
+6. Use the header's name/Switch button to lock and return to login.
+7. In Settings: change PIN, reset only the current member's data, delete the current profile,
+   export the member's JSON backup, restore a backup, or export history CSV.
+
+Privacy and limitations:
+PIN and recovery code verifiers use salted PBKDF2-SHA256. This is an offline UI lock,
+not encryption or a security boundary against someone with access to browser storage.
+Data stays in this browser/device; profiles are not synchronized to other phones.
+Backups are unencrypted and should be kept private, not uploaded to GitHub.
+Clearing browser data may remove all profiles. If both PIN and recovery code are lost,
+there is no recovery through the app. The old single-user record is removed only
+after the imported profile is saved. Back up before updating.
+Existing weekly plans and session records are retained when imported.
+V4 guided workout features and local exercise assets are retained.
+Tests: Node syntax checks, independent PBKDF2 check, Chromium mobile-sized UI simulation
+with mocked storage/digest bridge: account creation, incorrect PIN, profile isolation,
+PIN recovery, reset and deletion. Live HTTPS deployment, physical iPhone and service worker
+offline caching were not tested.
+
+INSTALL:
+Extract these five files into your existing V4 repository directory.
+git add app.js index.html style.css sw.js UPDATE_V5.txt
+git commit -m "Add offline family profiles and personal movement plans"
+git push origin main

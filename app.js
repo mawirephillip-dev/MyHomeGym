@@ -8,7 +8,7 @@ const profileDefaults=()=>({configured:false,experience:'',preferences:'',invent
 function migrate(x){if(!x.profile||typeof x.profile!=='object'||Array.isArray(x.profile)){x.profile=profileDefaults();x.equipment=[...new Set([...HOME_EQUIP,...x.equipment])];}x.profile={...profileDefaults(),...x.profile};if(!x.profile.references||typeof x.profile.references!=='object'||Array.isArray(x.profile.references))x.profile.references={};x.equipment=[...new Set(['body only',...x.equipment.filter(e=>EQUIP.includes(e))])];return x;}
 const FOCUS=[["Full body", ["whole body", "abdominals", "chest", "middle back", "lats", "lower back", "shoulders", "biceps", "triceps", "forearms", "quadriceps", "hamstrings", "glutes", "calves", "front of lower leg", "abductors", "adductors", "legs", "traps"]], ["Back", ["lats", "middle back", "lower back", "traps"]], ["Chest", ["chest"]], ["Shoulders", ["shoulders", "traps"]], ["Arms", ["biceps", "triceps", "forearms"]], ["Lower body", ["quadriceps", "hamstrings", "glutes", "calves", "front of lower leg", "abductors", "adductors", "legs"]]];
 const NAV=[['overview','⌂','Overview'],['planner','▦','Week planner'],['library','▤','Exercise library'],['session','▷','Workout'],['history','◷','History'],['routines','◇','My routines'],['settings','⚙','Settings']];
-const KEY='HomeGymMaster_v1'; let storageOK=true;
+let KEY='HomeGymMaster_v1'; let storageOK=true;
 const seedRoutines=[
 {id:'gentle',name:'Gentle full-body',items:['Chair_Sit_Stand','Wall_Push_Up','Dead_Bug','Gentle_Mobility']},
 {id:'movement',name:'Comfortable movement',items:['Easy_Walk','Gentle_Mobility']},
@@ -22,7 +22,7 @@ function validate(x){
  if(x.active&&(!Array.isArray(x.active.items)||!Array.isArray(x.active.entries)))throw Error('Invalid active session');
  return migrate(x);
 }
-let state=load(),page='overview',weekOffset=0,libraryPage=0,filters={q:'',equipment:'all',muscle:'all',category:'all',fav:false,owned:true,focus:'all'},timer={remaining:60,total:60,end:null},noticeTimeout;
+let state=defaults(),page='overview',weekOffset=0,libraryPage=0,filters={q:'',equipment:'all',muscle:'all',category:'all',fav:false,owned:true,focus:'all'},timer={remaining:60,total:60,end:null},noticeTimeout;
 const all=()=>[...window.EXERCISES,...state.custom], get=id=>all().find(x=>x.id===id), name=id=>get(id)?.name||'Unavailable exercise';
 const required=x=>x.requires||[x.equipment];
 const owned=x=>required(x).every(e=>state.equipment.includes(e));
@@ -41,8 +41,8 @@ const focusFor=i=>FOCUS[i]?.[0]||'all';
 const matchesFocus=(x,f)=>f==='all'||(FOCUS.find(g=>g[0]===f)?.[1]||[]).some(m=>[...x.primaryMuscles,...(x.secondaryMuscles||[])].includes(m));
 function browseFocus(i){filters.focus=focusFor(i);filters.muscle='all';filters.q='';libraryPage=0;go('library');}
 function focusSummary(i){return FOCUS[i]?.[1].filter(m=>m!=='whole body'&&m!=='legs').join(' · ')||'Rest and recovery';}
-function week(key=weekKey()){return state.weeks[key]||blankWeek()}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=true}catch(e){storageOK=false;notify('Browser storage unavailable. Export a backup before closing.');}}
+function week(key=weekKey()){return state.weeks[key]||(state.profile.familyPlan?familyTemplate(state.profile):blankWeek())}
+function save(){if(!member)return;try{if(!members().some(m=>m.id===member.id))throw Error('Profile no longer exists');localStorage.setItem(KEY,JSON.stringify(state));storageOK=true}catch(e){storageOK=false;notify('Browser storage unavailable. Export a backup before closing.');}}
 function notify(msg){$('#notice').innerHTML=`<div class="notice">${esc(msg)}</div>`;clearTimeout(noticeTimeout);noticeTimeout=setTimeout(()=>$('#notice').innerHTML='',4500)}
 function btn(text,action,extra='',klass=''){return `<button class="${klass}" data-action="${action}" ${extra}>${esc(text)}</button>`}
 function modal(title,body){$('#modalBody').innerHTML=`<div class="modalhead"><h2>${esc(title)}</h2>${btn('Close','close','','ghost sm')}</div>${body}`;if(!$('#modal').open)$('#modal').showModal()}
@@ -65,6 +65,7 @@ function dailyPlan(date=new Date()){
  }
  if(chosen&&/rest|recovery/i.test(chosen.title)&&!chosen.items.length)return {key,i,title:chosen.title,items:[],rest:true,source};
  if(chosen?.items.length)return {key,i,title:chosen.title,items:[...new Set(chosen.items)].filter(id=>get(id)&&owned(get(id))),rest:false,source};
+ if(state.profile.familyPlan){const d=familyTemplate(state.profile)[i];return {key,i,title:d.title,items:d.items,rest:!d.items.length,source:'Personal movement suggestions'};}
  const refs=all().filter(x=>owned(x)&&matchesFocus(x,focusFor(i))&&Object.prototype.hasOwnProperty.call(state.profile.references,x.id)&&x.category!=='cardio').map(x=>x.id);
  // Reuse explicitly saved exercise references, but do not turn the whole library into a workout.
  const ids=refs.length?refs.slice(0,3):gentleFocus[i];
@@ -106,7 +107,7 @@ return `<div class="panel guide-progress"><div class="row"><div><div class="eyeb
 
 function history(){return `<div class="panel"><div class="row"><div><h2>Session history</h2><p class="muted">Review your activity and recovery notes.</p></div>${btn('Export CSV','csv','','ghost')}</div>${chart()}</div><div class="stack" style="margin-top:16px">${state.history.length?state.history.map(h=>`<details class="historyitem"><summary><div class="row"><div><b>${esc(h.title)}</b><br><small>${esc(h.date)} · ${h.entries.length} entries · ${esc(h.feeling||'No check-in')}</small></div><span>⌄</span></div></summary><div class="spacer"></div>${h.entries.map(e=>`<div class="listrow"><span>${esc(e.name||name(e.id))}</span><small>${esc(valueText(e))}</small></div>`).join('')}<p style="white-space:pre-wrap">${esc(h.notes||'No notes')}</p>${btn('Delete entry','deletehistory',`data-id="${esc(h.id)}"`,'danger ghost sm')}</details>`).join(''):'<div class="empty">No saved sessions yet.</div>'}</div>`}
 function routines(){return `<div class="row" style="margin-bottom:15px"><p class="muted">Build reusable routines from the exercise library.</p>${btn('New routine','newroutine','','primary')}</div><div class="library">${state.routines.map(r=>`<div class="panel"><h2>${esc(r.name)}</h2><p class="muted">${r.items.length} exercises</p><p>${esc(r.items.map(name).join(' · '))}</p><div class="actions">${btn('Edit','editroutine',`data-id="${esc(r.id)}"`,'sm')}${btn('Start','startroutine',`data-id="${esc(r.id)}"`,'sm primary')}${btn('Delete','deleteroutine',`data-id="${esc(r.id)}"`,'sm ghost danger')}</div></div>`).join('')}</div>`}
-function settings(){return `<div class="grid2"><div class="panel"><h2>My equipment</h2><p class="muted">Select equipment you actually have and know how to use safely.</p><div class="checklist">${EQUIP.map(e=>`<label><input type="checkbox" data-equipment="${esc(e)}" ${state.equipment.includes(e)?'checked':''} ${e==='body only'?'disabled':''}> ${esc(labelEquip(e))}</label>`).join('')}</div><p class="muted">Plates and collars are accessories; no barbell is assumed. Cardio machines are separate from bodyweight exercises.</p><div class="spacer"></div><h2>Personal setup</h2><p>${esc(state.profile.configured?'Profile saved on this device.':'Complete your initial setup.')}</p>${btn('Edit personal setup','onboard','','primary')}${btn('View exercise references','references','','ghost')}<div class="spacer"></div><h2>Appearance</h2>${btn('Switch theme','theme')}<div class="spacer"></div><h2>About</h2><p>Home Gym Master · iPhone / Offline v4.0<br><small>Original app code. Exercise reference data from Free Exercise DB (Unlicense); see included credits and license.</small></p></div><div class="panel"><h2>Install and offline status</h2><p class="muted" id="offlineStatus">Checking offline availability…</p><p>On iPhone, open your HTTPS site in Safari, then use Share → Add to Home Screen. Open as Web App if offered.</p><div class="spacer"></div><h2>Local storage and backup</h2><p class="muted">Your data is saved in this browser on this device. Private browsing, browser cleanup or moving the app may affect access. Export a backup regularly.</p><p>Storage: <b>${storageOK?'Available':'Unavailable — export before closing'}</b></p><div class="actions">${btn('Export JSON backup','backup','','primary')}${btn('Restore backup','restore')}${btn('Export history CSV','csv')}</div><div class="spacer"></div><h3>Reset application</h3><p class="muted">Remove saved sessions, plans, and preferences from this browser.</p>${btn('Reset local data','reset','','danger ghost')}</div></div>`}
+function settings(){return `<div class="grid2"><div class="panel">${familyDetails()}<h2>My equipment</h2><p class="muted">Select equipment you actually have and know how to use safely.</p><div class="checklist">${EQUIP.map(e=>`<label><input type="checkbox" data-equipment="${esc(e)}" ${state.equipment.includes(e)?'checked':''} ${e==='body only'?'disabled':''}> ${esc(labelEquip(e))}</label>`).join('')}</div><p class="muted">Plates and collars are accessories; no barbell is assumed. Cardio machines are separate from bodyweight exercises.</p><div class="spacer"></div><h2>Personal setup</h2><p>${esc(state.profile.configured?'Profile saved on this device.':'Complete your initial setup.')}</p>${btn('Edit personal setup','onboard','','primary')}${btn('View exercise references','references','','ghost')}<div class="spacer"></div><h2>Appearance</h2>${btn('Switch theme','theme')}<div class="spacer"></div><h2>About</h2><p>Home Gym Master · iPhone / Offline v5.0<br><small>Original app code. Exercise reference data from Free Exercise DB (Unlicense); see included credits and license.</small></p></div><div class="panel"><h2>Install and offline status</h2><p class="muted" id="offlineStatus">Checking offline availability…</p><p>On iPhone, open your HTTPS site in Safari, then use Share → Add to Home Screen. Open as Web App if offered.</p><div class="spacer"></div><h2>Local storage and backup</h2><p class="muted">Your data is saved in this browser on this device. Private browsing, browser cleanup or moving the app may affect access. Export a backup regularly.</p><p>Storage: <b>${storageOK?'Available':'Unavailable — export before closing'}</b></p><div class="actions">${btn('Export JSON backup','backup','','primary')}${btn('Restore backup','restore')}${btn('Export history CSV','csv')}</div><div class="spacer"></div></div></div>`}
 function paintTimer(){let t=$('#timerText');if(!t)return;let n=Math.max(0,timer.remaining);t.textContent=`${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;$('#timerBar').style.width=`${Math.min(100,n/Math.max(1,timer.total)*100)}%`}
 setInterval(()=>{if(timer.end!==null){timer.remaining=Math.max(0,Math.ceil((timer.end-Date.now())/1000));if(timer.remaining===0){timer.end=null;notify('Rest reminder finished. Continue only when ready.')}paintTimer()}},200);
 function download(filename,content,type){const u=URL.createObjectURL(new Blob([content],{type}));let a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
@@ -117,14 +118,18 @@ function custom(){modal('Custom exercise',`<label for="customName">Exercise name
 
 function optionalNumber(id,integer=false){const v=document.getElementById(id)?.value?.trim();if(v==null||v==='')return null;let n=Number(v);if(!Number.isFinite(n)||n<0||(integer&&!Number.isInteger(n)))throw Error('Enter a valid nonnegative '+(integer?'whole number':'number')+' or leave the field blank.');return n;}
 function logFields(id){let x=get(id);if(!x)return '<p>Exercise unavailable.</p>';if(!owned(x))return '<p class="muted">Required equipment unavailable; skip this movement.</p>';let prior=lastEntry(id),ref=Object.prototype.hasOwnProperty.call(state.profile.references,id)?state.profile.references[id]:null,weighted=required(x).some(e=>['dumbbell','kettlebell','weight plates'].includes(e));return `<div class="logfields v3log"><div class="reference-note"><small>Previous log: ${prior?esc(valueText(prior)+' · '+prior.date+' · '+(prior.feeling||'No check-in')):'None yet'}<br>Personal reference: ${ref?esc(valueText(ref)):'Not set'} · ${btn('Edit reference','editreference',`data-id="${esc(id)}"`,'ghost sm')}</small></div>${x.category==='cardio'?`<div class="field"><label>Actual duration (min, optional)</label><input id="minutes_${esc(id)}" type="number" inputmode="decimal" min="0" step="any" placeholder="—"></div>`:`<div class="field"><label>Actual reps (optional)</label><input id="rep_${esc(id)}" type="number" inputmode="numeric" min="0" step="1" placeholder="—"></div>`}${weighted?`<div class="field"><label>Actual load (kg, optional)</label><input id="kg_${esc(id)}" type="number" inputmode="decimal" min="0" step="any" placeholder="—"></div><div class="field"><label>Load basis</label><select id="basis_${esc(id)}"><option>per implement</option><option>total external load</option></select></div>`:''}${btn('Log movement','log',`data-id="${esc(id)}"`,'primary sm')}</div>`}
-function onboard(){let p=state.profile;modal('Your home gym setup',`<p class="muted">Choose equipment and describe your experience. No body measurements, maximum-lift tests or mandatory targets are needed.</p><h3>Equipment available</h3><div class="checklist">${EQUIP.map(e=>`<label><input type="checkbox" class="setup-equipment" value="${esc(e)}" ${state.equipment.includes(e)?'checked':''} ${e==='body only'?'disabled':''}> ${esc(labelEquip(e))}</label>`).join('')}</div><p class="muted">Plates and collars are accessories. No barbell is assumed.</p><label for="setupExperience">Experience</label><select id="setupExperience" style="width:100%">${['','New to these movements','Some experience','Regularly active'].map(v=>`<option value="${esc(v)}" ${v===p.experience?'selected':''}>${esc(v||'Choose if you wish')}</option>`).join('')}</select><div class="spacer"></div><label for="setupInventory">Available equipment settings / weight increments (optional notes)</label><textarea id="setupInventory" rows="3" maxlength="1500" placeholder="e.g. dumbbell increments, kettlebell sizes, bench positions">${esc(p.inventory)}</textarea><div class="spacer"></div><label for="setupPreferences">Movement preferences or guidance from your coach (optional)</label><textarea id="setupPreferences" rows="3" maxlength="1500">${esc(p.preferences)}</textarea><p class="muted">Your notes stay on this device. Set exercise-specific reference values only when you already know they are comfortable and appropriate. You can always take extra rest.</p>${btn('Save setup','savesetup','','primary')}`)}
+function onboard(){let p=state.profile;modal('Your home gym setup',`<p class="muted">Choose equipment and describe your experience. No body measurements, maximum-lift tests or mandatory targets are needed.</p>${familyPlanSetup(p)}<h3>Equipment available</h3><div class="checklist">${EQUIP.map(e=>`<label><input type="checkbox" class="setup-equipment" value="${esc(e)}" ${state.equipment.includes(e)?'checked':''} ${e==='body only'?'disabled':''}> ${esc(labelEquip(e))}</label>`).join('')}</div><p class="muted">Plates and collars are accessories. No barbell is assumed.</p><label for="setupExperience">Experience</label><select id="setupExperience" style="width:100%">${['','New to these movements','Some experience','Regularly active'].map(v=>`<option value="${esc(v)}" ${v===p.experience?'selected':''}>${esc(v||'Choose if you wish')}</option>`).join('')}</select><div class="spacer"></div><label for="setupInventory">Available equipment settings / weight increments (optional notes)</label><textarea id="setupInventory" rows="3" maxlength="1500" placeholder="e.g. dumbbell increments, kettlebell sizes, bench positions">${esc(p.inventory)}</textarea><div class="spacer"></div><label for="setupPreferences">Movement preferences or guidance from your coach (optional)</label><textarea id="setupPreferences" rows="3" maxlength="1500">${esc(p.preferences)}</textarea><p class="muted">Your notes stay on this device. Set exercise-specific reference values only when you already know they are comfortable and appropriate. You can always take extra rest.</p>${btn('Save setup','savesetup','','primary')}`)}
 function editReference(id){let x=get(id);if(!x)return;let p=Object.prototype.hasOwnProperty.call(state.profile.references,id)?state.profile.references[id]:{};let weighted=required(x).some(e=>['dumbbell','kettlebell','weight plates'].includes(e));modal('Reference: '+x.name,`<p class="muted">Optional values from a previous comfortable session or agreed with a qualified coach. These are optional settings agreed with a qualified coach, not automatically assigned targets.</p>${x.category==='cardio'?`<label>Duration (minutes)</label><input id="refMinutes" type="number" min="0" step="any" value="${esc(p.minutes??'')}">`:`<label>Repetitions</label><input id="refReps" type="number" min="0" step="1" value="${esc(p.reps??'')}">`}${weighted?`<div class="spacer"></div><label>External load (kg)</label><input id="refKg" type="number" min="0" step="any" value="${esc(p.kg??'')}"><div class="spacer"></div><label>Load basis</label><select id="refBasis">${['per implement','total external load'].map(v=>`<option ${v===p.loadBasis?'selected':''}>${v}</option>`).join('')}</select>`:''}<div class="spacer"></div><label>Reference sets (optional)</label><input id="refSets" type="number" min="1" step="1" value="${esc(p.sets??'')}">${x.category!=='cardio'?`<div class="spacer"></div><label>Movement duration (minutes, optional)</label><input id="refMinutes" type="number" min="0" step="any" value="${esc(p.minutes??'')}">`:''}<div class="spacer"></div><label>Rest reminder (seconds, optional)</label><input id="refRest" type="number" min="0" step="1" value="${esc(p.restSeconds??'')}"><div class="actions" style="margin-top:15px">${btn('Save reference','savereference',`data-id="${esc(id)}"`,'primary')}${btn('Clear reference','clearreference',`data-id="${esc(id)}"`,'ghost')}</div>`)}
 function references(){modal('My exercise references',`<p class="muted">Saved reference values and your most recent logged movement. To add a reference, select an exercise below. Save coach-agreed sets, reps, duration and rest once to reuse them in the guided player. No automatic load increases.</p><label for="referenceSearch">Search your equipment library</label><input id="referenceSearch" style="width:100%" placeholder="Exercise name or muscle"><div id="referenceList"></div>`);drawReferences('')}
 function drawReferences(q){let items=all().filter(x=>owned(x)&&(x.name+' '+x.primaryMuscles.join(' ')).toLowerCase().includes(q.toLowerCase()));items.sort((a,b)=>Number(Object.prototype.hasOwnProperty.call(state.profile.references,b.id))-Number(Object.prototype.hasOwnProperty.call(state.profile.references,a.id))||a.name.localeCompare(b.name));$('#referenceList').innerHTML=items.map(x=>{let ref=Object.prototype.hasOwnProperty.call(state.profile.references,x.id)?state.profile.references[x.id]:null;return `<div class="listrow"><div><b>${esc(x.name)}</b><br><small>${esc(ref?valueText(ref):'No saved reference')}</small></div>${btn('Edit','editreference',`data-id="${esc(x.id)}"`,'sm')}</div>`}).join('')||'<p>No matching exercises.</p>'}
 
 document.addEventListener('click',e=>{
- let b=e.target.closest('button[data-action]');if(!b)return;let a=b.dataset.action,id=b.dataset.id,i=Number(b.dataset.index),day=Number(b.dataset.day);
+ if(!member)return;let b=e.target.closest('button[data-action]');if(!b)return;let a=b.dataset.action,id=b.dataset.id,i=Number(b.dataset.index),day=Number(b.dataset.day);
  switch(a){
+ case'familylock':leaveMember();break;
+ case'familypin':changeFamilyPIN();break;
+ case'familysavepin':saveFamilyPIN();break;
+ case'familydelete':deleteFamily();break;
  case'guidestart':startToday();break;
  case'guiderecover':{const d=dailyPlan(),key=dateKey(monday());if(d.rest||state.active)break;let w=week(key).map(v=>({...v,items:[...v.items]}));w[d.i]={title:'Rest & recovery',items:[],oneOff:true};state.weeks[key]=w;save();render();notify('Recovery day saved.');break;}
  case'guidenext':advanceGuide(false);break;
@@ -136,7 +141,7 @@ document.addEventListener('click',e=>{
  case'guideclear':guide(state.active).clock=null;save();render();break;
 
  case'onboard':onboard();break;
- case'savesetup':state.equipment=[...new Set(['body only',...Array.from(document.querySelectorAll('.setup-equipment:checked')).map(t=>t.value).filter(v=>EQUIP.includes(v))])];state.profile={...state.profile,configured:true,experience:$('#setupExperience').value,inventory:$('#setupInventory').value.trim().slice(0,1500),preferences:$('#setupPreferences').value.trim().slice(0,1500)};save();closeModal();render();notify('Personal setup saved.');break;
+ case'savesetup':{const age=$('#setupAge').value.trim();if(age!==''&&(!Number.isInteger(Number(age))||Number(age)<1||Number(age)>120)){notify('Enter a valid age or leave it blank.');break;}state.equipment=[...new Set(['body only',...Array.from(document.querySelectorAll('.setup-equipment:checked')).map(t=>t.value).filter(v=>EQUIP.includes(v))])];state.profile={...state.profile,configured:true,age:age===''?'':Number(age),goal:$('#setupGoal').value,days:Array.from(document.querySelectorAll('.familyDay:checked')).map(t=>Number(t.value)),familyPlan:state.profile.familyPlan||$('#setupGenerate').checked,experience:$('#setupExperience').value,inventory:$('#setupInventory').value.trim().slice(0,1500),preferences:$('#setupPreferences').value.trim().slice(0,1500)};save();closeModal();render();notify('Personal setup saved.');}break;
  case'references':references();break;
  case'editreference':editReference(id);break;
  case'savereference':try{let kg=optionalNumber('refKg'),reps=optionalNumber('refReps',true),minutes=optionalNumber('refMinutes');let sets=optionalNumber('refSets',true),restSeconds=optionalNumber('refRest',true);state.profile.references[id]={kg,reps,minutes,sets,restSeconds,loadBasis:kg===null?null:$('#refBasis')?.value};save();closeModal();render();notify('Reference saved.')}catch(err){notify(err.message)}break;
@@ -177,12 +182,12 @@ document.addEventListener('click',e=>{
  case'custom':custom();break;case'savecustom':{let n=$('#customName').value.trim();if(!n){notify('Enter an exercise name.');break}let e={id:'custom_'+uid(),name:n,equipment:$('#customEquip').value,category:$('#customCat').value,primaryMuscles:$('#customMuscle').value.split(',').map(s=>s.trim()).filter(Boolean),secondaryMuscles:[],level:'beginner',images:[],instructions:$('#customGuide').value.split('\n').map(s=>s.trim()).filter(Boolean)};state.custom.push(e);save();closeModal();render();notify('Custom exercise saved.')}break;
  case'backup':download('HomeGym_backup_'+dateKey(new Date())+'.json',JSON.stringify(state,null,2),'application/json');break;
  case'restore':$('#restoreFile').click();break;case'csv':csv();break;
- case'reset':if(confirm('Reset all local data? This cannot be undone without a backup.')){state=defaults();timer.end=null;timer.remaining=timer.total;save();go('overview')}break;
+ case'reset':if(confirm('Reset only '+member.name+'’s local activity data? This cannot be undone without a backup.')){state=defaults();timer.end=null;timer.remaining=timer.total;save();go('overview');onboard()}break;
  }
 });
-document.addEventListener('input',e=>{let t=e.target;if(t.id==='search'){filters.q=t.value;libraryPage=0;$('#libraryResults').innerHTML=results()}if(t.id==='referenceSearch')drawReferences(t.value);if(t.id==='draftSearch')drawChoices(t.value);if(t.id==='draftTitle'&&draft)draft.title=t.value;if(t.id==='sessionNotes'&&state.active){state.active.notes=t.value;save()}});
-document.addEventListener('change',e=>{let t=e.target;if(t.id==='draftAll')drawChoices($('#draftSearch').value);let map={focusfilter:'focus',equipfilter:'equipment',catfilter:'category',musclefilter:'muscle',ownedfilter:'owned',favfilter:'fav'};if(map[t.id]){filters[map[t.id]]=t.type==='checkbox'?t.checked:t.value;libraryPage=0;$('#libraryResults').innerHTML=results()}if(t.id==='useRoutine'&&draft){let r=state.routines.find(x=>x.id===t.value);if(r){draft.title=r.name;draft.items=[...r.items];$('#draftTitle').value=r.name;drawDraftList()}}if(t.dataset.equipment){let x=t.dataset.equipment;state.equipment=t.checked?[...new Set([...state.equipment,x])]:state.equipment.filter(e=>e!==x);save()}if(t.id==='feeling'&&state.active){state.active.feeling=t.value;save()}if(t.id==='timerInput'){let n=Math.max(10,Math.min(3600,Math.round(Number(t.value)||60)));timer={total:n,remaining:n,end:null};t.value=n;paintTimer()}});
-$('#restoreFile').addEventListener('change',async e=>{try{let f=e.target.files[0];if(!f)return;if(f.size>15e6)throw Error('Backup file too large');let x=validate(JSON.parse(await f.text()));if(confirm('Replace current local data with this backup?')){state=x;save();go('overview');notify('Backup restored.')}}catch(err){notify('Could not restore: '+err.message)}finally{e.target.value=''}});
+document.addEventListener('input',e=>{if(!member)return;let t=e.target;if(t.id==='search'){filters.q=t.value;libraryPage=0;$('#libraryResults').innerHTML=results()}if(t.id==='referenceSearch')drawReferences(t.value);if(t.id==='draftSearch')drawChoices(t.value);if(t.id==='draftTitle'&&draft)draft.title=t.value;if(t.id==='sessionNotes'&&state.active){state.active.notes=t.value;save()}});
+document.addEventListener('change',e=>{if(!member)return;let t=e.target;if(t.id==='draftAll')drawChoices($('#draftSearch').value);let map={focusfilter:'focus',equipfilter:'equipment',catfilter:'category',musclefilter:'muscle',ownedfilter:'owned',favfilter:'fav'};if(map[t.id]){filters[map[t.id]]=t.type==='checkbox'?t.checked:t.value;libraryPage=0;$('#libraryResults').innerHTML=results()}if(t.id==='useRoutine'&&draft){let r=state.routines.find(x=>x.id===t.value);if(r){draft.title=r.name;draft.items=[...r.items];$('#draftTitle').value=r.name;drawDraftList()}}if(t.dataset.equipment){let x=t.dataset.equipment;state.equipment=t.checked?[...new Set([...state.equipment,x])]:state.equipment.filter(e=>e!==x);save()}if(t.id==='feeling'&&state.active){state.active.feeling=t.value;save()}if(t.id==='timerInput'){let n=Math.max(10,Math.min(3600,Math.round(Number(t.value)||60)));timer={total:n,remaining:n,end:null};t.value=n;paintTimer()}});
+$('#restoreFile').addEventListener('change',async e=>{const owner=member?.id;if(!owner)return;try{let f=e.target.files[0];if(!f)return;if(f.size>15e6)throw Error('Backup file too large');let x=validate(JSON.parse(await f.text()));if(member?.id!==owner)return;if(confirm('Replace current local data with this backup?')){state=x;save();go('overview');notify('Backup restored.')}}catch(err){notify('Could not restore: '+err.message)}finally{e.target.value=''}});
 function toggleTheme(){state.theme=state.theme==='light'?'dark':'light';save();heading()}
 $('#theme').onclick=toggleTheme;$('#quick').onclick=()=>state.active?go('session'):startToday();
 let offlineState='Offline caching requires an HTTPS-hosted site (or localhost).';
@@ -191,4 +196,134 @@ if('serviceWorker' in navigator && window.isSecureContext && location.protocol!=
  offlineState='Preparing offline resources. Keep this page open until ready.';
  navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{offlineState='Offline resources cached. Open the app once from the Home Screen while connected, then verify in airplane mode.';showOfflineStatus();}).catch(()=>{offlineState='Offline setup failed. Reopen while connected and retry.';showOfflineStatus();});
 }
-if(state.active)page='session';render();if(!state.profile.configured)onboard();if(!storageOK)notify('Browser storage is unavailable. Use JSON backups to keep your data.');
+
+// V5 offline family profiles. A PIN is a local UI lock, not data encryption.
+const FAMILY_KEY='HomeGymMaster_family_v5', LEGACY_KEY='HomeGymMaster_v1';
+let member=null, familyBusy=false, familyMode='login';
+const randHex=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,'0')).join('');
+async function pinDigest(value,salt){
+ if(!window.isSecureContext||!crypto.subtle)throw Error('Open the HTTPS app to use family PINs.');
+ const enc=new TextEncoder(), key=await crypto.subtle.importKey('raw',enc.encode(value),'PBKDF2',false,['deriveBits']);
+ const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(salt),iterations:150000,hash:'SHA-256'},key,256);
+ return Array.from(new Uint8Array(bits),b=>b.toString(16).padStart(2,'0')).join('');
+}
+function members(){const raw=localStorage.getItem(FAMILY_KEY);if(!raw)return [];const a=JSON.parse(raw);if(!Array.isArray(a))throw Error('Family account index is invalid. Do not clear browser data.');return a;}
+function writeMembers(a){localStorage.setItem(FAMILY_KEY,JSON.stringify(a))}
+function memberKey(id){return FAMILY_KEY+':data:'+id}
+const ageBand=p=>p.age===''||p.age==null?'unknown':Number(p.age)<18?'young':'adult';
+const GOALS=['General movement','Mobility and flexibility','Enjoyable cardio','Strength technique'];
+const AGE_OPTIONS=['','Under 13','13–17','18–64','65+'];
+function familyTemplate(p){
+ const goal=GOALS.includes(p.goal)?p.goal:GOALS[0], adult=Number(p.age)>=18&&p.age!==''&&p.age!=null;
+ const days=Array.from({length:7},()=>({title:'Rest & recovery',items:[]}));
+ const pick=ids=>ids.filter(id=>get(id)&&owned(get(id)));
+ // Optional movement choices, not an exercise prescription. No automatic load/repetition targets.
+ const cardio=['Easy_Walk','Easy_March'];
+ if(adult&&p.experience==='Regularly active'){
+  const machine=['Stationary_Bike_Reference','Treadmill_Walk_Reference','Rowing_Machine_Reference'].find(id=>get(id)&&owned(get(id)));
+  if(machine)cardio.unshift(machine);
+ }
+ let options;
+ if(goal===GOALS[1])options=[['Gentle mobility',['Gentle_Mobility','Supported_Arm_Reach']],['Comfortable movement',['Easy_Walk','Gentle_Mobility']],['Mobility choices',['Gentle_Mobility','Shoulder_Blade_Squeeze']]];
+ else if(goal===GOALS[2])options=[['Enjoyable movement',cardio.slice(0,2)],['Mobility choices',['Gentle_Mobility']],['Enjoyable movement',cardio.slice(0,2)]];
+ else if(goal===GOALS[3])options=[['Movement technique',['Chair_Sit_Stand','Wall_Push_Up']],['Mobility choices',['Gentle_Mobility','Shoulder_Blade_Squeeze']],['Movement technique',['Supported_Arm_Reach','Seated_Heel_Raise']]];
+ else options=[['General movement',['Easy_Walk','Gentle_Mobility']],['Mobility choices',['Gentle_Mobility','Shoulder_Blade_Squeeze']],['General movement',['Chair_Sit_Stand','Wall_Push_Up']]];
+ if(!adult||p.experience==='New to these movements'||!p.experience){
+  options=options.map(([title,ids])=>[title,ids.filter(id=>['Easy_Walk','Easy_March','Gentle_Mobility','Supported_Arm_Reach','Shoulder_Blade_Squeeze','Chair_Sit_Stand','Wall_Push_Up','Seated_Heel_Raise'].includes(id))]);
+ }
+ const chosenDays=Array.isArray(p.days)?p.days.filter(i=>[0,1,2,3,4,5].includes(i)): [0,2,4];
+ // A preference list determines which days are offered, not compulsory training.
+ const spaced=[];for(const i of [...new Set(chosenDays)].sort((a,b)=>a-b)){if(spaced.length<3&&(!spaced.length||i-spaced.at(-1)>1))spaced.push(i);}
+ spaced.forEach((i,j)=>{const [title,ids]=options[j%options.length];const items=pick(ids);days[i]={title:items.length?title:'Rest & recovery',items}});
+ return days;
+}
+function familyMsg(msg){const e=$('#familyMessage');if(e)e.textContent=msg}
+function familyScreen(mode='login',msg=''){
+ familyMode=mode;const panel=$('#familyGate');panel.hidden=false;$('.shell').hidden=true;$('.shell').inert=true;
+ let a=[];try{a=members()}catch(e){msg=e.message;}
+ const choices=a.map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
+ let legacy=false;try{legacy=localStorage.getItem(LEGACY_KEY)!=null}catch(e){msg='Local storage is unavailable. Open in Safari without private browsing.'}
+ let form='';
+ if(mode==='create')form=`<h2>Create a family profile</h2><label for="famName">Display name or nickname</label><input id="famName" maxlength="40" required autocomplete="off"><label for="famPin">Choose a 6-digit PIN</label><input id="famPin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="new-password"><label for="famConfirm">Confirm PIN</label><input id="famConfirm" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="new-password">${legacy?'<label class="familyCheck"><input type="checkbox" id="famImport"> Import the existing V4 single-user data into this profile</label>':''}<button type="submit" class="primary">Create profile</button><button type="button" id="famBack">Back to login</button>`;
+ else if(mode==='recover')form=`<h2>Reset your PIN</h2><label for="famId">Profile</label><select id="famId" required>${choices}</select><label for="famCode">Recovery code</label><input id="famCode" required autocomplete="off" autocapitalize="none"><label for="famPin">New 6-digit PIN</label><input id="famPin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="new-password"><label for="famConfirm">Confirm new PIN</label><input id="famConfirm" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="new-password"><button class="primary" type="submit">Reset PIN</button><button id="famBack" type="button">Back</button>`;
+ else form=`<h2>Choose your profile</h2>${a.length?`<label for="famId">Family member</label><select id="famId" required>${choices}</select><label for="famPin">PIN</label><input id="famPin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off"><button class="primary" type="submit">Log in</button><button id="famRecover" type="button">Forgot PIN?</button>`:'<p>No profiles yet. Create one for each family member.</p>'}<button id="famCreate" type="button">Create a profile</button>`;
+ panel.innerHTML=`<div class="familyCard panel"><div class="eyebrow">MYHOMEGYM · FAMILY V5</div><h1>Family studio</h1><p>Separate profiles, plans and histories on this device.</p><form id="familyForm">${form}</form><p id="familyMessage" role="status">${esc(msg)}</p><p class="muted">PINs prevent casual access inside the app. Data is not encrypted and does not sync to other devices. Use nicknames and avoid sensitive details. Save your recovery code privately.</p></div>`;
+ $('#famCreate')?.addEventListener('click',()=>{if(!familyBusy)familyScreen('create')});
+ $('#famBack')?.addEventListener('click',()=>{if(!familyBusy)familyScreen()});
+ $('#famRecover')?.addEventListener('click',()=>{if(!familyBusy)familyScreen('recover')});
+ $('#familyForm').addEventListener('submit',familySubmit);
+}
+function enterMember(m){
+ KEY=memberKey(m.id);state=validate(JSON.parse(localStorage.getItem(KEY)));member=m;
+ page=state.active?'session':'overview';weekOffset=0;libraryPage=0;draft=null;filters={q:'',equipment:'all',muscle:'all',category:'all',fav:false,owned:true,focus:'all'};
+ timer={remaining:60,total:60,end:null};$('#familyGate').hidden=true;$('#familyGate').innerHTML='';$('.shell').hidden=false;$('.shell').inert=false;
+ $('#memberButton').textContent=m.name+' · Switch';$('#notice').innerHTML='';render();window.scrollTo(0,0);
+ if(!state.profile.configured||state.profile.age===undefined)onboard();
+}
+function leaveMember(){
+ if(familyBusy)return;
+ if(member){if(state.active?.guided?.clock?.end!=null){const c=state.active.guided.clock;c.remaining=clockRemaining(c);c.end=null;}save();}
+ member=null;state=defaults();KEY=LEGACY_KEY;timer={remaining:60,total:60,end:null};draft=null;
+ closeModal();$('#modalBody').innerHTML='';$('#content').innerHTML='';$('#notice').innerHTML='';$('#memberButton').textContent='Switch profile';$('#restoreFile').value='';familyScreen();
+}
+async function familySubmit(e){
+ e.preventDefault();if(familyBusy)return;familyBusy=true;const mode=familyMode;const pin=$('#famPin')?.value||'';const submit=e.target.querySelector('[type=submit]');if(submit)submit.disabled=true;
+ try{
+  if(!/^\d{6}$/.test(pin))throw Error('Enter exactly six digits.');
+  const a=members();
+  if(mode==='create'){
+   const n=$('#famName').value.trim(),importOld=$('#famImport')?.checked;if(!n)throw Error('Enter a display name.');if(a.some(x=>x.name.toLowerCase()===n.toLowerCase()))throw Error('Choose a different profile name.');
+   if(pin!==$('#famConfirm').value)throw Error('PINs do not match.');
+   const id=randHex(16),salt=randHex(16),recoverySalt=randHex(16),code=randHex(12);
+   const m={id,name:n,salt,digest:await pinDigest(pin,salt),recoverySalt,recoveryDigest:await pinDigest(code,recoverySalt)};
+   const old=importOld?localStorage.getItem(LEGACY_KEY):null;const initial=old?validate(JSON.parse(old)):defaults();
+   localStorage.setItem(memberKey(id),JSON.stringify(initial));
+   try{writeMembers([...members(),m])}catch(err){localStorage.removeItem(memberKey(id));throw err}
+   if(old)localStorage.removeItem(LEGACY_KEY);
+   // Show code once; profile opens only after acknowledgement.
+   $('#familyGate').innerHTML=`<div class="familyCard panel"><h2>Profile created</h2><p>Keep this recovery code somewhere private. It can reset your PIN without deleting your history.</p><code class="recoveryCode">${esc(code)}</code><p>It cannot be shown again. If both PIN and code are lost, the profile cannot be recovered through this app.</p><button class="primary" id="famContinue">I have saved it · Continue</button></div>`;
+   $('#famContinue').onclick=()=>enterMember(m);
+  }else{
+   const id=$('#famId').value,m=a.find(x=>x.id===id);if(!m)throw Error('Choose a profile.');
+   if(mode==='recover'){
+    if(pin!==$('#famConfirm').value)throw Error('PINs do not match.');
+    if(await pinDigest($('#famCode').value.trim().toLowerCase(),m.recoverySalt)!==m.recoveryDigest)throw Error('Incorrect recovery code.');
+    const salt=randHex(16),digest=await pinDigest(pin,salt);
+    writeMembers(members().map(x=>x.id===id?{...x,salt,digest,failures:0,retryAfter:0}:x));familyScreen('login','PIN reset. Log in with your new PIN.');
+   }else{
+    if(m.retryAfter>Date.now())throw Error('Too many attempts. Try again shortly or use your recovery code.');
+    if(await pinDigest(pin,m.salt)!==m.digest){const failures=(m.failures||0)+1;writeMembers(members().map(x=>x.id===id?{...x,failures,retryAfter:failures>=5?Date.now()+30000:0}:x));throw Error('Incorrect PIN.');}
+    writeMembers(members().map(x=>x.id===id?{...x,failures:0,retryAfter:0}:x));enterMember(m);
+   }
+  }
+ }catch(err){familyMsg(err.message||'Could not complete profile action.')}
+ finally{familyBusy=false;if(submit)submit.disabled=false;}
+}
+function familyDetails(){
+ const p=state.profile;
+ return `<h2>Family profile</h2><p>Signed in as <b>${esc(member?.name||'')}</b>. Age: ${esc(p.age===''||p.age==null?'Not provided':p.age)}. Goal: ${esc(p.goal||'Not selected')}.</p><div class="actions">${btn('Switch / lock profile','familylock','','primary')}${btn('Change PIN','familypin')}${btn('Reset this profile’s activity data','reset','','danger ghost')}${btn('Delete this profile','familydelete','','danger ghost')}</div><p class="muted">Reset removes only this member’s plans, history and preferences; the name and PIN remain. Deletion removes this member’s account and stored app data.</p><div class="spacer"></div>`;
+}
+function changeFamilyPIN(){modal('Change PIN',`<label>Current PIN</label><input id="oldPIN" type="password" inputmode="numeric" maxlength="6"><label>New six-digit PIN</label><input id="newPIN" type="password" inputmode="numeric" maxlength="6"><label>Confirm new PIN</label><input id="confirmPIN" type="password" inputmode="numeric" maxlength="6">${btn('Save PIN','familysavepin','','primary')}`)}
+async function saveFamilyPIN(){
+ if(!member||familyBusy)return;familyBusy=true;const id=member.id;
+ try{let m=members().find(x=>x.id===id);const old=$('#oldPIN').value,pin=$('#newPIN').value,confirmPIN=$('#confirmPIN').value;if(!/^\d{6}$/.test(pin)||pin!==confirmPIN)throw Error('Use six digits and matching confirmation.');
+ if(await pinDigest(old,m.salt)!==m.digest)throw Error('Incorrect current PIN.');
+ const salt=randHex(16),digest=await pinDigest(pin,salt);if(member?.id!==id)return;
+ writeMembers(members().map(x=>x.id===id?{...x,salt,digest}:x));member=members().find(x=>x.id===id);closeModal();notify('PIN changed.');
+ }catch(e){if(member?.id===id)notify(e.message)}finally{familyBusy=false}
+}
+function deleteFamily(){
+ if(!member||familyBusy)return;const id=member.id;
+ if(!confirm('Permanently delete '+member.name+' and all of this profile’s local data? Export a backup first if needed.'))return;
+ if(prompt('Type the profile name to confirm deletion:')!==member.name)return;
+ try{writeMembers(members().filter(m=>m.id!==id));localStorage.removeItem(memberKey(id));member=null;leaveMember();}
+ catch(e){notify('Could not delete profile: '+e.message)}
+}
+function familyPlanSetup(p){
+ const options=GOALS.map(g=>`<option ${p.goal===g?'selected':''}>${esc(g)}</option>`).join('');
+ const selected=Array.isArray(p.days)?p.days:[0,2,4];
+ return `<h3>Personal activity preferences</h3><label for="setupAge">Age in years (optional)</label><input id="setupAge" type="number" min="1" max="120" step="1" value="${esc(p.age??'')}" placeholder="Not provided"><label for="setupGoal">Main interest</label><select id="setupGoal">${options}</select><h3>Preferred days for optional activity</h3><div class="checklist">${DAYS.slice(0,6).map((d,i)=>`<label><input type="checkbox" class="familyDay" value="${i}" ${selected.includes(i)?'checked':''}> ${d}</label>`).join('')}</div><p class="muted">The suggested week includes recovery days. Children and teens should have adult guidance for equipment. The app does not assign weights, reps, duration or automatic increases based on age. Existing saved routines remain separate.</p><label class="familyCheck"><input type="checkbox" id="setupGenerate" ${p.familyPlan?'':'checked'}> Generate or refresh my optional movement suggestions</label>`;
+}
+
+$('#memberButton').onclick=leaveMember;
+familyScreen();

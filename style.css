@@ -19,3 +19,15 @@ main{padding:35px clamp(16px,4vw,54px);max-width:1600px;width:100%;margin:auto;m
 
 /* V4 guided workout player */
 .guide-progress,.guide-exercise,.guide-clock{margin-bottom:16px}.guide-exercise h2{font-size:clamp(24px,5vw,36px);margin-top:8px}.guide-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}.guide-metrics>div{padding:12px 9px;border:1px solid var(--line,#476158);border-radius:12px;display:flex;flex-direction:column;gap:6px;min-width:0}.guide-metrics b{font-size:clamp(19px,4vw,28px);overflow-wrap:anywhere}.guide-metrics small{font-size:12px}.guide-exercise .photos{max-width:520px}.guide-clock .timer{font-variant-numeric:tabular-nums;font-size:48px}.guide-exercise .actions button,.guide-clock .actions button{min-height:44px}.guide-progress .bartrack{margin:12px 0}.guide-progress .bar{transition:width .2s ease}.guide-exercise .logfields{margin:12px 0}.guide-clock input{max-width:100%}.hero+.panel,.panel+.panel{margin-top:12px}@media(max-width:480px){.guide-metrics>div{padding:8px 6px}.guide-metrics small{font-size:11px}.guide-exercise .actions button{flex:1}.guide-exercise .photos img{max-height:180px;object-fit:contain}}
+
+[hidden]{display:none!important}
+#familyGate{min-height:100dvh;display:grid;place-items:center;padding: max(20px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom))}
+.familyCard{width:min(100%,450px);box-sizing:border-box;margin:0 auto}
+.familyCard form{display:flex;flex-direction:column;gap:12px}
+.familyCard input,.familyCard select,.familyCard button{width:100%;min-height:44px;box-sizing:border-box}
+.familyCard input[type=checkbox],.familyCheck input{width:auto;min-height:0}
+.familyCheck{display:flex;align-items:center;gap:10px}
+.recoveryCode{display:block;overflow-wrap:anywhere;font-size:1.15rem;padding:12px;border:1px solid currentColor;margin:12px 0;user-select:all}
+#familyMessage{min-height:1.5em}
+#memberButton{max-width:100%;overflow-wrap:anywhere}
+@media(max-width:600px){.header-actions{flex-wrap:wrap;justify-content:flex-end}.header-actions #memberButton{font-size:12px}}
