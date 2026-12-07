@@ -1,0 +1,11 @@
+MyHomeGym v4 — Guided workout player
+
+Update your existing v3 installation, not a new repository. Back up local data in Settings before updating. Extract this ZIP into the existing repository folder; allow replacement. Commit the five updated source files and this guide. Existing exercise photos, icons, manifest, data and storage key are retained.
+
+1. Open Overview and choose Start today's session. The player loads a saved weekly plan, reuses a previous week's saved plan when available, or offers optional movement suggestions. It checks all equipment requirements. Sunday is recovery; you can choose additional recovery from Overview.
+2. In Exercise settings, enter your previously agreed sets, repetitions, duration, load, and rest reminder for each exercise. These are optional and are not automatically prescribed or increased. The saved plan and settings are reused, so no need to enter them again every day.
+3. The guided player shows the current exercise, reference settings, actual logged sets, available photos and technique. Log the actual set or activity after finishing it. When the saved set count is reached, the next exercise appears. You can also finish or skip at any time. Timers are optional, start on your tap, and never automatically move you into another exercise.
+4. On the review screen, select Save session & view next day. The session is stored locally, and the next calendar day is displayed. The next day doesn't start early. You can stop and save partway through the session.
+5. Reloading restores an unfinished guided session and timer. Timer reminders are based on timestamps and may not alert while iOS suspends the app. Data stays on the device; export JSON backups regularly.
+
+Testing: Node syntax checks and simulated mobile Chromium test with mocked localStorage verified session start, saved references, set logging, timer start and simulated reload, automatic advancement and final save. Actual HTTPS navigation was blocked in the test environment; service-worker installation and physical iPhone operation remain unverified.
