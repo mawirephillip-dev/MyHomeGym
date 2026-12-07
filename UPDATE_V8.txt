@@ -1,0 +1,11 @@
+MyHomeGym V8 — Automatic professional starter references
+Apply over your existing V7 repository root; this is an update, not a standalone app. Keep existing exercise images, icons, manifest and .git folder. Export each profile's backup first.
+
+Professional programmes: the TRAINFITNESS page remains a structure reference; this is not a licensed or official TRAINFITNESS programme. Automatically displays general beginner references from AOSSM (one light set of 10–15 repetitions) and AAP (one-minute beginner rest interval) for eligible strength exercises in a new suggested professional session. These are optional reference values, not an individualized prescription. Use qualified supervision and stop or rest whenever needed. No automatic weights, compulsory duration, or progression. The app records actual performance separately, leaving actual reps, weight and time blank until recorded. Existing explicitly saved weeks, routines and active sessions continue using their personal settings. Monday/Wednesday/Friday strength choices; other days optional easy activity or recovery; Sunday rest.
+
+Sources:
+https://train.fitness/programmes/strong-foundations
+https://www.sportsmed.org/youth-strength-training
+https://publications.aap.org/pediatrics/article/145/6/e20201011/76942
+
+Replace app.js, index.html, style.css, sw.js and assets/exercises.js. Existing family storage keys and history are unchanged. Cache refresh requires online launch. JavaScript syntax and isolated preset checks performed; live browser, GitHub and iPhone operation not tested.
