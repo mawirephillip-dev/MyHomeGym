@@ -1,0 +1,5 @@
+MyHomeGym V7 — Guided interface update
+Apply over V6. Includes redesigned Today view, weekly calendar, bottom navigation, exercise queue, optional remembered weekday selections, reference-photo playback, set log table, optional local voice cue, and optional auto-start of saved rest reminders.
+No automatic exercise dosage or load prescription. Profile and storage identifiers unchanged. Use personal exercise settings agreed with an appropriate coach; rest or skip whenever needed.
+Photo playback alternates two existing reference images when available; it is not a video. Voice requires an installed local English voice and may be unavailable. Offline caching and physical iPhone operation require device testing.
+Back up each family profile before updating.

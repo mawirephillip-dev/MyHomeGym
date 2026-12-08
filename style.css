@@ -31,3 +31,49 @@ main{padding:35px clamp(16px,4vw,54px);max-width:1600px;width:100%;margin:auto;m
 #familyMessage{min-height:1.5em}
 #memberButton{max-width:100%;overflow-wrap:anywhere}
 @media(max-width:600px){.header-actions{flex-wrap:wrap;justify-content:flex-end}.header-actions #memberButton{font-size:12px}}
+
+/* V7: original mobile-first guided interface */
+#mobileNav{display:none}
+.v7calendar{margin-bottom:14px}.v7week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.v7day{display:grid;justify-items:center;gap:2px;border-radius:14px;padding:7px 1px;min-width:0;font-weight:500;background:var(--card)}
+.v7day b{font-size:19px;line-height:1.2}.v7day small{font-size:11px}.v7day span{font-size:12px;color:var(--accent)}
+.v7day.current{border:2px solid var(--accent);color:var(--accent)}
+.v7hero{border:1px solid var(--line);background:linear-gradient(145deg,var(--card),var(--surface));border-radius:22px;padding:24px;margin-bottom:16px}
+.v7hero h2{font-size:clamp(26px,6vw,40px);margin:8px 0;letter-spacing:-.6px}
+.v7heroMeta{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.v7heroMeta span{padding:5px 10px;border-radius:20px;border:1px solid var(--line);color:var(--muted);font-size:12px}
+.v7start{width:100%;min-height:52px;border-radius:13px;margin:4px 0}
+.v7recover{width:100%;min-height:44px;margin-top:5px}
+.v7queue,.v7choices{display:grid;gap:8px;margin:10px 0}
+.v7queueitem,.v7choice{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:9px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.v7queueitem>span:nth-child(2),.v7choice>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}
+.v7queueitem small,.v7choice small{display:block;font-weight:400;font-size:12px}
+.v7queueitem img,.v7choice img,.v7placeholder{width:64px;height:58px;flex:none;object-fit:contain;background:#fff;border-radius:8px}
+.v7placeholder{display:grid;place-items:center;background:var(--surface);color:var(--muted);font-size:24px}
+.v7choice input{flex:none;margin:4px}
+.v7demo{position:relative;aspect-ratio:4/3;max-height:340px;background:#fff;border-radius:16px;overflow:hidden;margin:16px auto 8px;max-width:520px}
+.v7demo img{width:100%;height:100%;position:absolute;inset:0;object-fit:contain}
+.v7demo .frame1{opacity:0}
+.v7demo.playing .frame1{animation:v7frames 2s steps(1,end) infinite}
+@keyframes v7frames{0%,100%{opacity:0}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.v7demo.playing .frame1{animation:none;opacity:1}}
+.v7democontrol{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:15px}
+.v7noimage{background:var(--card);padding:20px;border-radius:12px;margin:10px 0}
+.v7sets{margin:18px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.v7setline{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:10px 8px;border-bottom:1px solid var(--line);font-size:13px;overflow-wrap:anywhere}
+.v7setline:last-child{border-bottom:0}.v7sethead{color:var(--muted);font-size:11px;text-transform:uppercase}.v7current{background:var(--card);color:var(--accent)}
+.guide-exercise .logfields>button{width:100%;min-height:52px;font-size:16px}
+.guide-clock .timer{font-size:clamp(38px,12vw,64px);text-align:center;font-weight:700}
+@media(max-width:780px){
+ .shell>aside{display:none}
+ #mobileNav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--line);padding:5px max(5px,env(safe-area-inset-left)) calc(5px + env(safe-area-inset-bottom));z-index:20}
+ #mobileNav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:55px;font-size:11px;padding:3px;white-space:normal;text-align:center}
+ #mobileNav button span{display:block;font-size:21px;line-height:1.1}
+ main{padding-top:max(15px,env(safe-area-inset-top));padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+ header{align-items:flex-start;flex-wrap:wrap;gap:8px}
+ .header-actions #quick{display:none}
+ .header-actions{margin-left:auto}
+ .v7hero{padding:19px}
+ .guide-metrics{gap:5px}
+ .v7day{min-height:60px}
+}
